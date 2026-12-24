@@ -184,7 +184,12 @@ def load_data_hermite(result_dir="../fig14-16/results_heatlin-hermite_harmonic")
     records = []
 
     for filename in files:
-        values = np.loadtxt(filename, ndmin=1)
+        try:
+            values = np.loadtxt(filename, ndmin=1, max_rows=1)
+        except ValueError as e:
+            print(f"Hibás fájl: {filename}")
+            print(f"Hiba: {e}")
+            raise
         r = int(values[0])
         P = int(values[1])
         test = int(filename.name[-5])
@@ -261,7 +266,7 @@ def load_data_prev(result_dir="../fig14-16/results_heatlin-article_original"):
     records = []
 
     for filename in files:
-        values = np.loadtxt(filename, ndmin=1)
+        values = np.loadtxt(filename, ndmin=1, max_rows=1)
         P = int(values[1])
         test = int(filename.name[-5])
 
@@ -804,4 +809,301 @@ def plot_fig16(Ps, r_values, total_time_array, mgrit_time_array, prerefined_time
         axs[i].legend(lines, labels, frameon=False, loc="best", handlelength=2.2, handletextpad=0.4, labelspacing=0.7)
 
     fig.savefig("figures/fig16.pdf", format="pdf", bbox_inches="tight")
+    plt.show()
+
+def plot_fig17(r, p_values_hermite, total_time_hermite, p_values_article, total_time_article, p_values_original, total_time_original):
+    if r <= 10:
+        index = r-2
+    elif r<=100:
+        index = int(r/10+7)
+    else:
+        index = int(r/100+16)
+    fig, ax = plt.subplots(figsize=(3.5, 2.6), layout="constrained")
+    ax.plot(p_values_original, total_time_original, marker="o", markersize=2.5, color = "C0", label = r"$r_n$")
+    ax.plot(p_values_article, total_time_article, marker="o", markersize=2.5, color = "C1", label = r"$r_{mod,n}$")
+    ax.plot(p_values_hermite, total_time_hermite[:,index], marker="o", markersize=2.5, color = "C2", label = r"$r$")
+    ax.plot(p_values_hermite, 11.5141836*np.ones_like(p_values_hermite), "--", linewidth=1, color = "black", label = "Sequential")
+    ax.set_xscale("log", base=2)
+    ax.set_yscale("log", base=2)
+    ax.set_xticks(p_values_hermite, labels=p_values_hermite)
+    ax.legend(frameon=False, loc="lower left", handlelength=2.2, handletextpad=0.4, labelspacing=0.5)
+    fig.savefig("figures/fig17.pdf", format="pdf", bbox_inches="tight")
+    plt.show()
+
+def plot_fig18(rs, p_values, total_time_array, mgrit_time_array, prerefined_time_array, grid_time_array):
+    fig, axs = plt.subplots(1, len(rs), figsize=(3.5*len(rs), 2.6), layout="constrained", sharex=True, sharey=True)
+    for i in range(len(rs)):
+        r = rs[i]
+        if r <= 10:
+            index = r-2
+        elif r<=100:
+            index = int(r/10+7)
+        else:
+            index = int(r/100+16)
+        axs[i].plot(p_values, grid_time_array[:,index], marker="o", markersize=2.5, color = "C0", label = "Presolve")
+        axs[i].plot(p_values, prerefined_time_array[:,index], marker="o", markersize=2.5, color = "C1", label = "Prerefine")
+        axs[i].plot(p_values, mgrit_time_array[:,index], marker="o", markersize=2.5, color = "C2", label = "MGRIT")
+        axs[i].plot(p_values, total_time_array[:,index], marker="o", markersize=2.5, color = "C3", label = "Total")
+        axs[i].plot(p_values, 11.5141836*np.ones_like(p_values), "--", linewidth=1, color = "black", label = "Sequential")
+        axs[i].set_xscale("log", base=2)
+        axs[i].set_yscale("log", base=2)
+        axs[i].set_xticks(p_values, labels=p_values)
+        axs[i].legend(frameon=False, loc="lower left", handlelength=2.2, handletextpad=0.4, labelspacing=0.3)
+    fig.savefig("figures/fig18.pdf", format="pdf", bbox_inches="tight")
+    plt.show()
+
+def plot_fig19(Ps, r_values, total_time_array, mgrit_time_array, prerefined_time_array, grid_time_array, mgrit_iteration_array):
+    fig, axs = plt.subplots(1, len(Ps), figsize=(3.5*len(Ps), 2.6), layout="constrained")
+    axs = np.atleast_1d(axs)
+
+    for i in range(len(Ps)):
+        index = int(np.log2(Ps[i]))
+
+        mgrit_times = mgrit_time_array[index,:]
+        total_times = total_time_array[index,:]
+        mgrit_iterations = mgrit_iteration_array[index,:]
+
+        line1, = axs[i].plot(r_values, mgrit_times, marker="o", markersize=1.5, color="C2", label="MGRIT")
+        line2, = axs[i].plot(r_values, total_times, marker="o", markersize=1.5, color="C3", label="Total")
+
+        axs[i].set_xscale("log", base=10)
+        axs[i].set_yscale("log", base=10)
+        axs[i].xaxis.set_major_formatter(ScalarFormatter())
+
+        ax_iter = axs[i].twinx()
+        line3, = ax_iter.step(r_values, mgrit_iterations, where="mid", color="C0", linestyle="--", marker="o", markersize=2.0, label="MGRIT iterations")
+
+        valid = np.isfinite(mgrit_times) & (mgrit_times > 0.0) & np.isfinite(mgrit_iterations)
+        valid_times = mgrit_times[valid]
+        valid_iterations = mgrit_iterations[valid]
+
+        if valid_times.size > 0:
+            min_time = np.min(valid_times)
+            max_time = np.max(valid_times)
+            min_iteration = np.min(valid_iterations)
+            max_iteration = np.max(valid_iterations)
+            time_axis_min, time_axis_max = axs[i].get_ylim()
+
+            if max_time > min_time and max_iteration > min_iteration and time_axis_max > time_axis_min:
+                log_axis_min = np.log10(time_axis_min)
+                log_axis_max = np.log10(time_axis_max)
+
+                min_position = (np.log10(min_time)-log_axis_min)/(log_axis_max-log_axis_min)
+                max_position = (np.log10(max_time)-log_axis_min)/(log_axis_max-log_axis_min)
+
+                iteration_axis_range = (max_iteration-min_iteration)/(max_position-min_position)
+                iteration_axis_min = min_iteration-min_position*iteration_axis_range
+                iteration_axis_max = iteration_axis_min+iteration_axis_range
+
+                ax_iter.set_ylim(iteration_axis_min, iteration_axis_max)
+
+            elif max_iteration == min_iteration:
+                ax_iter.set_ylim(min_iteration-1, max_iteration+1)
+
+        ax_iter.yaxis.set_major_locator(MaxNLocator(integer=True))
+        ax_iter.tick_params(axis="y", colors="C0")
+
+        lines = [line1, line2, line3]
+        labels = [line.get_label() for line in lines]
+        axs[i].legend(lines, labels, frameon=False, loc="best", handlelength=2.2, handletextpad=0.4, labelspacing=0.7)
+
+    fig.savefig("figures/fig19.pdf", format="pdf", bbox_inches="tight")
+    plt.show()
+
+def plot_fig20(r, p_values_hermite, total_time_hermite, p_values_article, total_time_article, p_values_original, total_time_original):
+    if r <= 10:
+        index = r-2
+    elif r<=100:
+        index = int(r/10+7)
+    else:
+        index = int(r/100+16)
+    fig, ax = plt.subplots(figsize=(3.5, 2.6), layout="constrained")
+    ax.plot(p_values_original, total_time_original, marker="o", markersize=2.5, color = "C0", label = r"$r_n$")
+    ax.plot(p_values_article, total_time_article, marker="o", markersize=2.5, color = "C1", label = r"$r_{mod,n}$")
+    ax.plot(p_values_hermite, total_time_hermite[:,index], marker="o", markersize=2.5, color = "C2", label = r"$r$")
+    ax.plot(p_values_hermite, 1.76753348*np.ones_like(p_values_hermite), "--", linewidth=1, color = "black", label = "Sequential")
+    ax.set_xscale("log", base=2)
+    ax.set_yscale("log", base=2)
+    ax.set_xticks(p_values_hermite, labels=p_values_hermite)
+    ax.legend(frameon=False, loc="lower left", handlelength=2.2, handletextpad=0.4, labelspacing=0.5)
+    fig.savefig("figures/fig20.pdf", format="pdf", bbox_inches="tight")
+    plt.show()
+
+def plot_fig21(rs, p_values, total_time_array, mgrit_time_array, prerefined_time_array, grid_time_array):
+    fig, axs = plt.subplots(1, len(rs), figsize=(3.5*len(rs), 2.6), layout="constrained", sharex=True, sharey=True)
+    for i in range(len(rs)):
+        r = rs[i]
+        if r <= 10:
+            index = r-2
+        elif r<=100:
+            index = int(r/10+7)
+        else:
+            index = int(r/100+16)
+        axs[i].plot(p_values, grid_time_array[:,index], marker="o", markersize=2.5, color = "C0", label = "Presolve")
+        axs[i].plot(p_values, prerefined_time_array[:,index], marker="o", markersize=2.5, color = "C1", label = "Prerefine")
+        axs[i].plot(p_values, mgrit_time_array[:,index], marker="o", markersize=2.5, color = "C2", label = "MGRIT")
+        axs[i].plot(p_values, total_time_array[:,index], marker="o", markersize=2.5, color = "C3", label = "Total")
+        axs[i].plot(p_values, 1.76753348*np.ones_like(p_values), "--", linewidth=1, color = "black", label = "Sequential")
+        axs[i].set_xscale("log", base=2)
+        axs[i].set_yscale("log", base=2)
+        axs[i].set_xticks(p_values, labels=p_values)
+        axs[i].legend(frameon=False, loc="lower left", handlelength=2.2, handletextpad=0.4, labelspacing=0.3)
+    fig.savefig("figures/fig21.pdf", format="pdf", bbox_inches="tight")
+    plt.show()
+
+def plot_fig22(Ps, r_values, total_time_array, mgrit_time_array, prerefined_time_array, grid_time_array, mgrit_iteration_array):
+    fig, axs = plt.subplots(1, len(Ps), figsize=(3.5*len(Ps), 2.6), layout="constrained")
+    axs = np.atleast_1d(axs)
+
+    for i in range(len(Ps)):
+        index = int(np.log2(Ps[i]))
+
+        mgrit_times = mgrit_time_array[index,:]
+        total_times = total_time_array[index,:]
+        mgrit_iterations = mgrit_iteration_array[index,:]
+
+        line1, = axs[i].plot(r_values, mgrit_times, marker="o", markersize=1.5, color="C2", label="MGRIT")
+        line2, = axs[i].plot(r_values, total_times, marker="o", markersize=1.5, color="C3", label="Total")
+
+        axs[i].set_xscale("log", base=10)
+        axs[i].set_yscale("log", base=10)
+        axs[i].xaxis.set_major_formatter(ScalarFormatter())
+
+        ax_iter = axs[i].twinx()
+        line3, = ax_iter.step(r_values, mgrit_iterations, where="mid", color="C0", linestyle="--", marker="o", markersize=2.0, label="MGRIT iterations")
+
+        valid = np.isfinite(mgrit_times) & (mgrit_times > 0.0) & np.isfinite(mgrit_iterations)
+        valid_times = mgrit_times[valid]
+        valid_iterations = mgrit_iterations[valid]
+
+        if valid_times.size > 0:
+            min_time = np.min(valid_times)
+            max_time = np.max(valid_times)
+            min_iteration = np.min(valid_iterations)
+            max_iteration = np.max(valid_iterations)
+            time_axis_min, time_axis_max = axs[i].get_ylim()
+
+            if max_time > min_time and max_iteration > min_iteration and time_axis_max > time_axis_min:
+                log_axis_min = np.log10(time_axis_min)
+                log_axis_max = np.log10(time_axis_max)
+
+                min_position = (np.log10(min_time)-log_axis_min)/(log_axis_max-log_axis_min)
+                max_position = (np.log10(max_time)-log_axis_min)/(log_axis_max-log_axis_min)
+
+                iteration_axis_range = (max_iteration-min_iteration)/(max_position-min_position)
+                iteration_axis_min = min_iteration-min_position*iteration_axis_range
+                iteration_axis_max = iteration_axis_min+iteration_axis_range
+
+                ax_iter.set_ylim(iteration_axis_min, iteration_axis_max)
+
+            elif max_iteration == min_iteration:
+                ax_iter.set_ylim(min_iteration-1, max_iteration+1)
+
+        ax_iter.yaxis.set_major_locator(MaxNLocator(integer=True))
+        ax_iter.tick_params(axis="y", colors="C0")
+
+        lines = [line1, line2, line3]
+        labels = [line.get_label() for line in lines]
+        axs[i].legend(lines, labels, frameon=False, loc="best", handlelength=2.2, handletextpad=0.4, labelspacing=0.7)
+
+    fig.savefig("figures/fig22.pdf", format="pdf", bbox_inches="tight")
+    plt.show()
+
+def plot_fig23(r, p_values_hermite, total_time_hermite, p_values_article, total_time_article, p_values_original, total_time_original):
+    if r <= 10:
+        index = r-2
+    elif r<=100:
+        index = int(r/10+7)
+    else:
+        index = int(r/100+16)
+    fig, ax = plt.subplots(figsize=(3.5, 2.6), layout="constrained")
+    ax.plot(p_values_original, total_time_original, marker="o", markersize=2.5, color = "C0", label = r"$r_n$")
+    ax.plot(p_values_article, total_time_article, marker="o", markersize=2.5, color = "C1", label = r"$r_{mod,n}$")
+    ax.plot(p_values_hermite, total_time_hermite[:,index], marker="o", markersize=2.5, color = "C2", label = r"$r$")
+    ax.plot(p_values_hermite, 5.81891524*np.ones_like(p_values_hermite), "--", linewidth=1, color = "black", label = "Sequential")
+    ax.set_xscale("log", base=2)
+    ax.set_yscale("log", base=2)
+    ax.set_xticks(p_values_hermite, labels=p_values_hermite)
+    ax.legend(frameon=False, loc="lower left", handlelength=2.2, handletextpad=0.4, labelspacing=0.5)
+    fig.savefig("figures/fig23.pdf", format="pdf", bbox_inches="tight")
+    plt.show()
+
+def plot_fig24(rs, p_values, total_time_array, mgrit_time_array, prerefined_time_array, grid_time_array):
+    fig, axs = plt.subplots(1, len(rs), figsize=(3.5*len(rs), 2.6), layout="constrained", sharex=True, sharey=True)
+    for i in range(len(rs)):
+        r = rs[i]
+        if r <= 10:
+            index = r-2
+        elif r<=100:
+            index = int(r/10+7)
+        else:
+            index = int(r/100+16)
+        axs[i].plot(p_values, grid_time_array[:,index], marker="o", markersize=2.5, color = "C0", label = "Presolve")
+        axs[i].plot(p_values, prerefined_time_array[:,index], marker="o", markersize=2.5, color = "C1", label = "Prerefine")
+        axs[i].plot(p_values, mgrit_time_array[:,index], marker="o", markersize=2.5, color = "C2", label = "MGRIT")
+        axs[i].plot(p_values, total_time_array[:,index], marker="o", markersize=2.5, color = "C3", label = "Total")
+        axs[i].plot(p_values, 5.81891524*np.ones_like(p_values), "--", linewidth=1, color = "black", label = "Sequential")
+        axs[i].set_xscale("log", base=2)
+        axs[i].set_yscale("log", base=2)
+        axs[i].set_xticks(p_values, labels=p_values)
+        axs[i].legend(frameon=False, loc="lower left", handlelength=2.2, handletextpad=0.4, labelspacing=0.3)
+    fig.savefig("figures/fig24.pdf", format="pdf", bbox_inches="tight")
+    plt.show()
+
+def plot_fig25(Ps, r_values, total_time_array, mgrit_time_array, prerefined_time_array, grid_time_array, mgrit_iteration_array):
+    fig, axs = plt.subplots(1, len(Ps), figsize=(3.5*len(Ps), 2.6), layout="constrained")
+    axs = np.atleast_1d(axs)
+
+    for i in range(len(Ps)):
+        index = int(np.log2(Ps[i]))
+
+        mgrit_times = mgrit_time_array[index,:]
+        total_times = total_time_array[index,:]
+        mgrit_iterations = mgrit_iteration_array[index,:]
+
+        line1, = axs[i].plot(r_values, mgrit_times, marker="o", markersize=1.5, color="C2", label="MGRIT")
+        line2, = axs[i].plot(r_values, total_times, marker="o", markersize=1.5, color="C3", label="Total")
+
+        axs[i].set_xscale("log", base=10)
+        axs[i].set_yscale("log", base=10)
+        axs[i].xaxis.set_major_formatter(ScalarFormatter())
+
+        ax_iter = axs[i].twinx()
+        line3, = ax_iter.step(r_values, mgrit_iterations, where="mid", color="C0", linestyle="--", marker="o", markersize=2.0, label="MGRIT iterations")
+
+        valid = np.isfinite(mgrit_times) & (mgrit_times > 0.0) & np.isfinite(mgrit_iterations)
+        valid_times = mgrit_times[valid]
+        valid_iterations = mgrit_iterations[valid]
+
+        if valid_times.size > 0:
+            min_time = np.min(valid_times)
+            max_time = np.max(valid_times)
+            min_iteration = np.min(valid_iterations)
+            max_iteration = np.max(valid_iterations)
+            time_axis_min, time_axis_max = axs[i].get_ylim()
+
+            if max_time > min_time and max_iteration > min_iteration and time_axis_max > time_axis_min:
+                log_axis_min = np.log10(time_axis_min)
+                log_axis_max = np.log10(time_axis_max)
+
+                min_position = (np.log10(min_time)-log_axis_min)/(log_axis_max-log_axis_min)
+                max_position = (np.log10(max_time)-log_axis_min)/(log_axis_max-log_axis_min)
+
+                iteration_axis_range = (max_iteration-min_iteration)/(max_position-min_position)
+                iteration_axis_min = min_iteration-min_position*iteration_axis_range
+                iteration_axis_max = iteration_axis_min+iteration_axis_range
+
+                ax_iter.set_ylim(iteration_axis_min, iteration_axis_max)
+
+            elif max_iteration == min_iteration:
+                ax_iter.set_ylim(min_iteration-1, max_iteration+1)
+
+        ax_iter.yaxis.set_major_locator(MaxNLocator(integer=True))
+        ax_iter.tick_params(axis="y", colors="C0")
+
+        lines = [line1, line2, line3]
+        labels = [line.get_label() for line in lines]
+        axs[i].legend(lines, labels, frameon=False, loc="best", handlelength=2.2, handletextpad=0.4, labelspacing=0.7)
+
+    fig.savefig("figures/fig25.pdf", format="pdf", bbox_inches="tight")
     plt.show()

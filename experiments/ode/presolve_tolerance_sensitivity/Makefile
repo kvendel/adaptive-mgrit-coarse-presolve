@@ -1,4 +1,4 @@
-XBRAID_DIR = ../../xbraid
+XBRAID_DIR = ../../../xbraid
 BRAID_DIR = $(XBRAID_DIR)/braid
 include $(XBRAID_DIR)/makefile.inc
 
@@ -27,7 +27,7 @@ parallel: $(PARALLEL_TARGETS)
 sequential: $(SEQUENTIAL_TARGETS)
 
 xbraid:
-	$(MAKE) -C $(XBRAID_DIR)
+	$(MAKE) -C $(BRAID_DIR)
 
 $(PARALLEL_TARGETS): %: %.c $(BRAID_LIB_FILE)
 	@echo "Building parallel executable $@ ..."

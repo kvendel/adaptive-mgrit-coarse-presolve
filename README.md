@@ -1,165 +1,119 @@
 # Adaptive MGRIT Coarse Presolve
 
-This repository contains the source code, Komondor SLURM scripts, numerical data, and plotting files accompanying the manuscript **"A Coarse Presolve Strategy for Adaptive Time Grid Construction in Multigrid Reduction in Time"**.
+Reproducibility material for **A Coarse Presolve Strategy for Adaptive Time Grid Construction in Multigrid Reduction in Time**, by Imre Fekete, Ferenc Izsák, and Vendel P. Kupás.
 
-The committed numerical data can be inspected and used to regenerate the manuscript figures without repeating the full HPC experiments. The C programs and SLURM scripts used to generate the new numerical results are also included.
+The proposed strategy constructs a nonuniform time grid using a loose sequential adaptive presolve, a common refinement factor, and harmonic cubic Hermite interpolation. The resulting fixed grid and interpolated initial solution are passed to a standard MGRIT solve. This repository provides the C implementations, Komondor SLURM scripts, committed numerical data, and plotting code used for the manuscript.
 
-## Repository contents
+## Contents and experiments
 
-- `xbraid/`: XBraid, included as a Git submodule and pinned to a specific commit.
-- `experiments/fig6/` through `experiments/fig13/`: material associated with the corresponding manuscript figures.
-- `experiments/fig14-16/`: common source code, scripts, and timing data for Figures 14-16.
-- `experiments/plotting/`: `figures.ipynb`, `plot_functions.py`, and the generated figure directory.
-- `Makefile`: top-level build interface for the XBraid library and the experiment programs.
+- `xbraid/`: XBraid Git submodule, pinned to a specific commit.
+- `experiments/ode/`: time-grid behavior and tolerance-response experiments (Figures 6–13).
+- `experiments/pde/performance_analysis/`: performance measurements for linear and nonlinear heat equations using implicit Euler (IE) and a two-stage SDIRK method (Figures 14–18 and Table 2).
+- `experiments/pde/solution_analysis/`: final time-grid sizes and terminal RMS accuracy comparisons, including reference solutions (Tables 3–4).
+- `plotting/`: `figures.ipynb`, `plot_functions.py`, and generated PDFs in `figures/`.
+- `Makefile`: top-level build interface.
 
-Each experiment directory contains the applicable subset of:
+| Manuscript material | Experiment directory (under `experiments/`) |
+| --- | --- |
+| Figure 6: final-step treatment | `ode/stepsize_analysis/terminal_step_treatment/` |
+| Figure 7: refinement step sizes | `ode/stepsize_analysis/refinement_comparison/` |
+| Figure 8: refinement error scaling | `ode/error_scaling/refinement_comparison/` |
+| Figure 9: controller step sizes | `ode/stepsize_analysis/controller_comparison/` |
+| Figure 10: controller error scaling | `ode/error_scaling/controller_comparison/` |
+| Figure 11: uniform versus Hermite refinement | `ode/stepsize_analysis/grid_refinement_comparison/` |
+| Figure 12: step-ratio geometry | `ode/stepsize_analysis/step_ratio_geometry/` |
+| Figure 13: presolve tolerance sensitivity | `ode/presolve_tolerance_sensitivity/` |
+| Figures 14–18 and Table 2: PDE performance | `pde/performance_analysis/heatlin_IE/`, `heatlin_SDIRK/`, `heatnonlin_IE/`, `heatnonlin_SDIRK/` |
+| Tables 3–4: PDE time-grid sizes and errors | `pde/solution_analysis/` |
 
-- `src/`: C source files; generated executables are placed next to the sources;
-- `scripts/`: Komondor SLURM batch scripts;
-- `results/` or figure-specific result directories: numerical data used by the plotting code;
-- `Makefile`: compilation rules for that experiment.
+Figures 2–4 revisit results from [the authors' earlier work](https://github.com/kvendel/Computational-stability-in-adaptive-parallel-in-time-Runge-Kutta-methods). Figure 5 illustrates analytical properties of the Hermite refinement. The new numerical experiments are associated with Figures 6–18.
 
-## Scope of the reproducibility material
+Experiment directories contain the applicable `src/`, `scripts/`, and `results/` directories, along with local Makefiles. Reference data are stored in `exact_sols/` or `reference_solutions/` where applicable. The PDE performance results are separated into `original/`, `article/`, and `hermite_harmonic/` strategies.
 
-This repository contains the source codes, execution scripts, numerical results, and plotting routines for the new computational experiments reported in Figures 6-16.
-
-Figures 2-4 revisit numerical results and refinement strategies from the authors' earlier work. The corresponding material is available at:
-
-https://github.com/kvendel/Computational-stability-in-adaptive-parallel-in-time-Runge-Kutta-methods
-
-## Clone the repository
-
-Clone the repository together with XBraid:
+## Clone
 
 ```bash
 git clone --recurse-submodules https://github.com/kvendel/adaptive-mgrit-coarse-presolve.git
 cd adaptive-mgrit-coarse-presolve
 ```
 
-If the repository was cloned without submodules, initialize XBraid with:
+For an existing clone without submodules:
 
 ```bash
 git submodule update --init --recursive
 ```
 
-Display the pinned XBraid commit with:
+The pinned XBraid commit can be displayed using `git -C xbraid rev-parse HEAD`.
+
+## Requirements
+
+For compilation and HPC runs: a C compiler, MPI, GNU Make, XBraid (the included submodule), and SLURM for the supplied Komondor scripts. The original runs used Komondor's Cray programming environment with the `cc` compiler wrapper.
+
+For figures: Python 3, Jupyter Notebook, NumPy, and Matplotlib. If `plotting/requirements.txt` is included, install the listed packages with:
 
 ```bash
-git -C xbraid rev-parse HEAD
+python -m pip install -r plotting/requirements.txt
 ```
 
-## Software requirements
+## Build
 
-Building and running the full experiments requires:
-
-- a C compiler;
-- an MPI implementation;
-- GNU Make;
-- XBraid, supplied by the `xbraid/` submodule;
-- SLURM for the supplied Komondor batch scripts.
-
-Regenerating the figures from the committed data requires:
-
-- Python 3;
-- Jupyter Notebook;
-- NumPy;
-- Matplotlib.
-
-The Python dependencies can be installed with:
+From the repository root:
 
 ```bash
-python -m pip install -r experiments/plotting/requirements.txt
+make                    # XBraid library and all experiment programs
+make xbraid             # XBraid library only
+make experiments/ode/error_scaling/refinement_comparison  # one experiment
+make list               # list experiment sources
+make clean-experiments  # remove experiment executables
+make clean-xbraid       # clean the XBraid library
+make clean              # both clean operations
 ```
 
-## Build on Komondor
-
-The reported experiments were compiled on Komondor using the default Cray programming environment. The Cray compiler wrapper `cc` was used for C and MPI C compilation.
-
-Build the XBraid library and all experiment programs from the repository root:
-
-```bash
-make
-```
-
-The top-level Makefile passes these defaults recursively:
-
-```text
-CC=cc
-MPICC=cc
-MPICXX=CC
-```
-
-The upstream `xbraid/makefile.inc` is not modified. Only the XBraid library `xbraid/braid/libbraid.a` is built; XBraid example programs, including examples with optional HYPRE dependencies, are not built.
-
-Useful targets include:
-
-```bash
-make xbraid              # build xbraid/braid/libbraid.a only
-make fig6                # build programs associated with Figure 6
-make fig7                # build programs associated with Figure 7
-make fig14-16            # build programs associated with Figures 14-16
-make list                # list detected parallel and sequential sources
-make clean-experiments   # remove experiment executables
-make clean-xbraid        # remove the XBraid library build products
-make clean               # remove all build products
-```
-
-On another system, override the compiler variables if needed, for example:
+The top-level Makefile builds `xbraid/braid/libbraid.a` before dependent programs, without building XBraid examples. Its compiler variables can be overridden, for example:
 
 ```bash
 make CC=gcc MPICC=mpicc MPICXX=mpicxx
 ```
 
-## Run experiments on Komondor
+Experiment Makefiles must use the correct relative `XBRAID_DIR` path and provide the `list` and `clean` targets expected by the top-level Makefile. Compiled executables are placed in each experiment's `src/` directory.
 
-The C programs write to paths relative to the current working directory, such as `results/...`. Therefore, each SLURM job must use the corresponding experiment directory as its working directory. The batch scripts invoke executables through paths of the form `./src/<executable>`.
+## Run on Komondor
 
-### Submit from an experiment directory
-
-For example, to submit the Figure 7 experiment:
+The programs use relative paths for their output, so submit jobs **with the experiment directory as the working directory**. For example, from the repository root:
 
 ```bash
-cd experiments/fig7
-sbatch scripts/run_all.sh
+cd experiments/ode/error_scaling/refinement_comparison
+sbatch scripts/lin_IE.sh
 ```
 
-### Submit from the repository root
-
-Use `sbatch --chdir` to set the correct working directory:
+Alternatively, from the repository root without changing directories:
 
 ```bash
-sbatch \
-  --chdir="$PWD/experiments/fig7" \
-  experiments/fig7/scripts/run_all.sh
+sbatch --chdir="$PWD/experiments/ode/error_scaling/refinement_comparison" \
+  experiments/ode/error_scaling/refinement_comparison/scripts/lin_IE.sh
 ```
 
-The same pattern applies to every experiment directory. Exact commands and script names are documented in the local `README.md` files.
+The Figure 8 experiment also has scripts `lin_BS.sh`, `LV_IE.sh`, `LV_BS.sh`, `vdp_IE.sh`, and `vdp_BS.sh`. The Figure 10 error-scaling experiment uses `prop.sh`. For other experiments, select the appropriate existing file in the local `scripts/` directory.
 
-The scripts are Komondor-specific. On another HPC system, the SLURM account, partition, resources, modules, and execution options may need to be adapted.
+The SLURM account, partition, resources, modules, and execution settings may need adjustment on other systems. Wall-clock timings depend on the machine, MPI configuration, process placement, and system load.
 
-## Numerical data
+## Numerical results
 
-The committed result files are the data used for the submitted manuscript. They allow the figures to be regenerated without rerunning the HPC experiments.
+The committed `results/` files are intended to support figure and table reproduction without repeating the full HPC runs. The PDE performance comparisons cover the original refinement factor, the modified factor, and the proposed harmonic Hermite construction. Reported total costs for the proposed method include sequential presolve, grid preparation and distribution, initialization, and MGRIT correction. Timing plots use medians of repeated measurements as implemented in `plotting/plot_functions.py`.
 
-Wall-clock measurements are system dependent. New timings can differ because of hardware, MPI configuration, process placement, network behavior, software versions, and system load. Figures 14-16 use medians of the available repeated timing measurements as implemented in `experiments/plotting/plot_functions.py`.
+The PDE solution analysis reports final time-grid sizes (Table 3) and terminal RMS errors at `T = 5` against independently computed numerical reference solutions (Table 4). The reference solutions and table-processing outputs are distinct from the performance timing results.
 
-## Regenerate the figures
-
-Start Jupyter from the plotting directory:
+## Regenerate figures
 
 ```bash
-cd experiments/plotting
+cd plotting
 jupyter notebook figures.ipynb
 ```
 
-Run the notebook cells in order. Generated PDF files are written to:
+Run the relevant notebook cells. The plotting functions load committed data through paths relative to `plotting/` and save PDFs in `plotting/figures/`. No Komondor access is required to plot committed results.
 
-```text
-experiments/plotting/figures/
-```
-
-Access to Komondor is not required when regenerating the figures from the committed result files.
+The manuscript tables require their corresponding numerical result files and table-processing routines; the figure notebook is not presented as a complete table-generation workflow.
 
 ## Third-party software
 
-XBraid is maintained separately and is included only as a Git submodule. XBraid remains subject to its own license; see the license information in `xbraid/`.
+XBraid is maintained separately and is included as a Git submodule. Its own license terms apply; consult the license information under `xbraid/`.

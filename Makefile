@@ -2,10 +2,22 @@
 #
 # Default compiler settings target the Komondor Cray programming environment.
 # They can be overridden from the command line, for example:
-#   make CC=gcc MPICC=mpicc MPICXX=mpicxx
+# make CC=gcc MPICC=mpicc MPICXX=mpicxx
 
-FIGURES := 6 7 8 9 10 11 12 13 14-16
-FIGURE_TARGETS := $(addprefix fig,$(FIGURES))
+EXPERIMENT_DIRS := \
+	experiments/ode/error_scaling/controller_comparison \
+	experiments/ode/error_scaling/refinement_comparison \
+	experiments/ode/presolve_tolerance_sensitivity \
+	experiments/ode/stepsize_analysis/controller_comparison \
+	experiments/ode/stepsize_analysis/grid_refinement_comparison \
+	experiments/ode/stepsize_analysis/refinement_comparison \
+	experiments/ode/stepsize_analysis/step_ratio_geometry \
+	experiments/ode/stepsize_analysis/terminal_step_treatment \
+	experiments/pde/performance_analysis/heatlin_IE \
+	experiments/pde/performance_analysis/heatlin_SDIRK \
+	experiments/pde/performance_analysis/heatnonlin_IE \
+	experiments/pde/performance_analysis/heatnonlin_SDIRK \
+	experiments/pde/solution_analysis
 
 CC ?= cc
 MPICC ?= cc
@@ -15,7 +27,7 @@ XBRAID_DIR := xbraid
 XBRAID_BRAID_DIR := $(XBRAID_DIR)/braid
 XBRAID_LIB := $(XBRAID_BRAID_DIR)/libbraid.a
 
-.PHONY: all xbraid experiments $(FIGURE_TARGETS) list clean clean-experiments clean-xbraid
+.PHONY: all xbraid experiments $(EXPERIMENT_DIRS) list clean clean-experiments clean-xbraid
 
 all: experiments
 
@@ -27,26 +39,26 @@ $(XBRAID_LIB):
 	@echo "Building the XBraid library with CC=$(CC), MPICC=$(MPICC), MPICXX=$(MPICXX)..."
 	$(MAKE) -C $(XBRAID_BRAID_DIR) CC=$(CC) MPICC=$(MPICC) MPICXX=$(MPICXX)
 
-experiments: $(FIGURE_TARGETS)
+experiments: $(EXPERIMENT_DIRS)
 
 # Every experiment requires libbraid.a, but the library is built only when needed.
-$(FIGURE_TARGETS): $(XBRAID_LIB)
-	@echo "Building programs for $@..."
-	$(MAKE) -C experiments/$@ CC=$(CC) MPICC=$(MPICC) MPICXX=$(MPICXX)
+$(EXPERIMENT_DIRS): $(XBRAID_LIB)
+	@echo "Building programs in $@..."
+	$(MAKE) -C $@ CC=$(CC) MPICC=$(MPICC) MPICXX=$(MPICXX)
 
 list:
-	@for fig in $(FIGURE_TARGETS); do \
+	@for dir in $(EXPERIMENT_DIRS); do \
 		echo ""; \
-		echo "Sources for $$fig:"; \
-		$(MAKE) -C experiments/$$fig list || exit $$?; \
+		echo "Sources for $$dir:"; \
+		$(MAKE) -C $$dir list || exit $$?; \
 	done
 
 clean: clean-experiments clean-xbraid
 
 clean-experiments:
-	@for fig in $(FIGURE_TARGETS); do \
-		echo "Cleaning $$fig..."; \
-		$(MAKE) -C experiments/$$fig clean || exit $$?; \
+	@for dir in $(EXPERIMENT_DIRS); do \
+		echo "Cleaning $$dir..."; \
+		$(MAKE) -C $$dir clean || exit $$?; \
 	done
 
 clean-xbraid:

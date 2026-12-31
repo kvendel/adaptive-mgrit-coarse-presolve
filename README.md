@@ -49,11 +49,7 @@ The pinned XBraid commit can be displayed using `git -C xbraid rev-parse HEAD`.
 
 For compilation and HPC runs: a C compiler, MPI, GNU Make, XBraid (the included submodule), and SLURM for the supplied Komondor scripts. The original runs used Komondor's Cray programming environment with the `cc` compiler wrapper.
 
-For figures: Python 3, Jupyter Notebook, NumPy, and Matplotlib. If `plotting/requirements.txt` is included, install the listed packages with:
-
-```bash
-python -m pip install -r plotting/requirements.txt
-```
+For figures: Python 3, Jupyter Notebook, NumPy, and Matplotlib.
 
 ## Build
 
@@ -69,11 +65,7 @@ make clean-xbraid       # clean the XBraid library
 make clean              # both clean operations
 ```
 
-The top-level Makefile builds `xbraid/braid/libbraid.a` before dependent programs, without building XBraid examples. Its compiler variables can be overridden, for example:
-
-```bash
-make CC=gcc MPICC=mpicc MPICXX=mpicxx
-```
+The top-level Makefile builds `xbraid/braid/libbraid.a` before dependent programs, without building XBraid examples.
 
 Experiment Makefiles must use the correct relative `XBRAID_DIR` path and provide the `list` and `clean` targets expected by the top-level Makefile. Compiled executables are placed in each experiment's `src/` directory.
 
@@ -93,15 +85,11 @@ sbatch --chdir="$PWD/experiments/ode/error_scaling/refinement_comparison" \
   experiments/ode/error_scaling/refinement_comparison/scripts/lin_IE.sh
 ```
 
-The Figure 8 experiment also has scripts `lin_BS.sh`, `LV_IE.sh`, `LV_BS.sh`, `vdp_IE.sh`, and `vdp_BS.sh`. The Figure 10 error-scaling experiment uses `prop.sh`. For other experiments, select the appropriate existing file in the local `scripts/` directory.
-
 The SLURM account, partition, resources, modules, and execution settings may need adjustment on other systems. Wall-clock timings depend on the machine, MPI configuration, process placement, and system load.
 
 ## Numerical results
 
-The committed `results/` files are intended to support figure and table reproduction without repeating the full HPC runs. The PDE performance comparisons cover the original refinement factor, the modified factor, and the proposed harmonic Hermite construction. Reported total costs for the proposed method include sequential presolve, grid preparation and distribution, initialization, and MGRIT correction. Timing plots use medians of repeated measurements as implemented in `plotting/plot_functions.py`.
-
-The PDE solution analysis reports final time-grid sizes (Table 3) and terminal RMS errors at `T = 5` against independently computed numerical reference solutions (Table 4). The reference solutions and table-processing outputs are distinct from the performance timing results.
+The committed `results/` files are intended to support figure and table reproduction without repeating the full HPC runs. The PDE performance comparisons cover the original refinement factor (original), the modified factor (article), and the proposed harmonic Hermite construction (hermite harmonic).
 
 ## Regenerate figures
 
@@ -111,8 +99,6 @@ jupyter notebook figures.ipynb
 ```
 
 Run the relevant notebook cells. The plotting functions load committed data through paths relative to `plotting/` and save PDFs in `plotting/figures/`. No Komondor access is required to plot committed results.
-
-The manuscript tables require their corresponding numerical result files and table-processing routines; the figure notebook is not presented as a complete table-generation workflow.
 
 ## Third-party software
 
